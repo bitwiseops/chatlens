@@ -5,6 +5,7 @@
 **What does a two-person WhatsApp chat say about the conversation, without sending it to anyone?**
 Statistics, themes and sentiment from an exported chat, computed entirely on your machine with a local LLM.
 
+[![CI](https://github.com/bitwiseops/chatlens/actions/workflows/ci.yml/badge.svg)](https://github.com/bitwiseops/chatlens/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![Ollama](https://img.shields.io/badge/LLM-Ollama%20(local)-000000)
@@ -22,6 +23,7 @@ Statistics, themes and sentiment from an exported chat, computed entirely on you
 - [Quick start](#quick-start)
 - [Commands](#commands)
 - [How it works](#how-it-works)
+- [Tests](#tests)
 - [Project structure](#project-structure)
 - [Privacy](#privacy)
 - [Limitations](#limitations)
@@ -40,7 +42,7 @@ chatlens analyses a WhatsApp chat between two people, exported as a `.txt` file,
 - 🧠 **LLM for meaning only:** map-reduce summarisation into themes, sentiment per time window, exploratory communication style.
 - 🕶️ **Pseudonymisation:** replace real names with pseudonyms before sharing any output.
 - 📈 **One-command report:** Markdown report with charts.
-- ✅ **Tested:** `pytest` covers parsing and statistics without needing Ollama.
+- ✅ **Tested:** `pytest` covers parsing, statistics and the LLM layer (windows, map-reduce, fallbacks) with a fake model, so the suite needs neither Ollama nor a GPU.
 
 ## Quick start
 
@@ -86,6 +88,14 @@ Model names, window sizes, paths and temperatures are in [`config.yaml`](config.
 
 The deterministic part (counting) is kept apart from the LLM part (semantics), so numbers in the report can be trusted and only the interpretation depends on the model.
 
+## Tests
+
+```bash
+uv run pytest
+```
+
+The suite runs offline in under a second. Parsing and statistics are checked against a small synthetic chat. The LLM layer is tested with a fake client in place of Ollama: one call per window plus one aggregation call, each prompt holding only its own window, the aggregation step receiving summaries and never the chat text, and neutral defaults when the model answers with something that is not the requested JSON. The Ollama client itself is tested for JSON extraction from messy answers, retries with backoff, and an explicit error when the server is not running.
+
 ## Project structure
 
 ```
@@ -100,7 +110,7 @@ The deterministic part (counting) is kept apart from the LLM part (semantics), s
 │   ├── comm_style.py     # exploratory communication style
 │   ├── llm.py            # Ollama client
 │   └── report.py         # Markdown report and charts
-├── tests/                # pytest (parse and stats need no Ollama)
+├── tests/                # pytest (no Ollama needed)
 ├── prompts/              # LLM prompts
 ├── config.yaml           # models, windows, paths
 └── data/                 # raw/ and processed/ (git-ignored)
